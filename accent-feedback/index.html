@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Read-aloud accent check</title>
+<meta name="claude:search" content="An interactive accent review of a read-aloud English passage. The recording plays sentence by sentence, with flagged words highlighted by type of pronunciation issue; clicking a word plays just that moment, and playback can be slowed down. Works like an annotated audio transcript or a pronunciation feedback sheet with a waveform.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15121f);--ink:light-dark(#1b1726,#ece9f5);--mute:light-dark(#625c72,#a7a0b8);--line:light-dark(#e6e2ee,#2c2640);--band:light-dark(#2a1e47,#221a3a);--card:light-dark(#f6f4fa,#1d1929);
+--o:#e8590c;--oo:#1c7ed6;--u:#9c36b5;--e:#1c7ed6;--th:#d6336c;--l:#5c940d;--ed:#a67c00;--olen:#d6336c;--other:#868e96;--ref:#0ca678;--nas:#c92a2a;--oo:#1098ad;--acc:#7048e8;--oy:#1c7ed6;--r:#0b7285;--er:#ae3ec9;--pz:#f59f00;--weak:#e8590c;--end:#d6336c;--stress:#a67c00;--vow:#1c7ed6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.plab{margin:14px 0 0;font-size:15px;color:var(--mute)}
+.start{margin:22px 0 4px;padding:18px 20px;border-radius:12px;background:var(--card);border-left:6px solid var(--weak);display:grid;gap:10px}.start h2{margin:0;font-size:22px}.start p{margin:0;max-width:70ch}.start .how{color:var(--mute);font-size:15px}.start ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.start li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:8px 0;border-top:1px solid var(--line)}.start .ph{font-size:19px}.start .ph b{color:var(--weak)}.start .ipa{color:var(--mute);font-size:16px;margin-left:8px}.start .sb{display:flex;gap:8px}.start button{min-height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--bg)}.start button.go{background:var(--ref);border-color:var(--ref);color:#fff}
+.ab .ab4{border-color:var(--ink)}
+</style></head><body>
+<style>
+header{background:var(--band);color:#fff;padding:28px 0 18px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 10px;font-weight:700}
+.lede{color:#d9d2ee;max-width:66ch;margin:0 0 18px}
+#wave{display:block;width:100%;height:120px;cursor:pointer;border-radius:10px;background:rgba(255,255,255,.06);touch-action:manipulation}
+.wavecap{display:flex;justify-content:space-between;color:#b9b0d4;font-size:13px;margin-top:6px}
+</style>
+<header><div class="wrap">
+<h1>Read-aloud accent check</h1>
+<p class="lede">14 spots in this reading, in six patterns. First, what is already right: the sound you were worried about, [ɚ], is good in “her” and “brother”. The biggest pattern is vowel reduction. Function words such as “can”, “will”, “for”, “from” and “into” have a strong form and a weak form. In a sentence they are unstressed, so English uses the weak form, in which the vowel reduces to schwa: [kən], [wəl], [fɚ], [frəm], [ɪntə]. You say the strong forms, with full vowels: [kæn], [wɪl], [fɔ], [frʌm], [ˈɪntu]. Mandarin reduces vowels the same way in 轻声 syllables: the vowel of 的 is a schwa. Click a coloured word to hear yours. “Correct” is me; after it come a Canadian woman and an American woman.</p>
+<canvas id="wave" aria-label="Waveform. Click to play from that point."></canvas>
+<div class="wavecap"><span>Coloured ticks mark flagged words. Click the waveform to play from there.</span><span id="clock">0:00 / 0:28</span></div>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-top:10px;padding-bottom:10px}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;min-width:110px}
+.seg{display:flex;border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.seg button{min-height:44px;min-width:56px;border:0;background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tog{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+#status{font-size:14px;color:var(--mute);flex-basis:100%}
+#status:empty{display:none}
+</style>
+<div class="bar"><div class="wrap">
+<button class="btn main" id="playAll">▶ Play all</button>
+<div class="seg" role="group" aria-label="Speed">
+<button data-r="0.5" aria-pressed="false">0.5×</button><button data-r="0.75" aria-pressed="false">0.75×</button><button data-r="1" aria-pressed="true">1×</button>
+</div>
+<button class="btn" id="tour">Play flags: yours, then correct</button>
+<label class="tog"><input type="checkbox" id="loop"> Loop clip</label>
+<label class="tog"><input type="checkbox" id="onlyF"> Flagged sentences only</label>
+<div id="status" aria-live="polite"></div>
+</div></div>
+
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 8px}
+.chip{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.chip i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chip b{font-weight:700}
+.chip[aria-pressed=false]{opacity:.45}
+.overall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:14px 0 26px}
+.overall div{background:var(--card);border-radius:12px;padding:14px 16px;font-size:15px}
+.overall h3{margin:0 0 4px;font-size:16px}
+.overall p{margin:0;color:var(--mute)}
+</style>
+<main class="wrap">
+<section class="start" id="start" aria-label="Start here"><h2>Start here</h2><p>Work on one pattern first: vowel reduction. Each phrase below has an unstressed function word whose vowel reduces to schwa, the vowel of 的. Leave the other patterns for later.</p><ul><li><span class="ph">She <b>can</b> scoop <span class="ipa">[kən]</span></span><span class="sb"><button type="button" data-spot="can" data-b="ab1">▶ Yours</button><button type="button" class="go" data-spot="can" data-b="ab2">▶ Correct</button></span></li><li><span class="ph">we <b>will</b> go <span class="ipa">[wəl]</span></span><span class="sb"><button type="button" data-spot="will" data-b="ab1">▶ Yours</button><button type="button" class="go" data-spot="will" data-b="ab2">▶ Correct</button></span></li><li><span class="ph">things <b>into</b> three <span class="ipa">[ɪntə]</span></span><span class="sb"><button type="button" data-spot="into" data-b="ab1">▶ Yours</button><button type="button" class="go" data-spot="into" data-b="ab2">▶ Correct</button></span></li></ul><p class="how">Play Correct and say the phrase along with it three times. Then play Yours once and listen for the difference. Five minutes a day is enough.</p></section>
+<div class="legend" id="legend" aria-label="Filter by issue type"></div>
+<p class="plab">Your six patterns, biggest first. The buttons above show one pattern at a time.</p>
+<div class="overall" id="patterns"><div><h3>1. Vowel reduction</h3><p>from, for, can, into, will. Unstressed function words take their weak form, with the vowel reduced to schwa. You use the strong form each time.</p></div><div><h3>2. Ends of words</h3><p>these, slabs, frog. A final [z] goes missing or turns into [s], and a final [g] is very faint.</p></div><div><h3>3. r after a vowel</h3><p>store, for. The r comes late or not at all, which leaves a plain [ɔː]. Your “er” in “her” already has the r from the start.</p></div><div><h3>4. The dark l</h3><p>also, Stella. Before a consonant the l goes missing, and between vowels it is light.</p></div><div><h3>5. Which word is stronger</h3><p>snow peas. In a pair like this the first word carries the weight: SNOW peas, TRAIN station.</p></div><div><h3>6. Two vowels</h3><p>kids, train. “kids” comes out close to “case”, and “train” loses its [eɪ].</p></div></div>
+
+<style>
+.s{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.s.hide{display:none}
+.s.cur{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 7%,transparent),transparent)}
+.pb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:14px}
+.s.cur .pb{background:var(--acc);color:#fff;border-color:var(--acc)}
+.txt{font-size:19px;line-height:1.7;padding-top:4px}
+.w{cursor:pointer;border-radius:4px;padding:1px 2px;margin:0 -2px;transition:background .1s}
+.w:hover{background:var(--line)}
+.w.now{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.w.f{--c:var(--slip);background:color-mix(in srgb,var(--c) 16%,transparent);border-bottom:3px solid var(--c);font-weight:600}
+.w.f.soft{border-bottom-style:dashed;background:color-mix(in srgb,var(--c) 8%,transparent)}
+.w.f.now,.w.f.act{background:var(--c);color:#fff}
+.w.f.off{background:none;border-bottom-color:transparent;font-weight:inherit}
+.notes{grid-column:2;margin:2px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.notes li{font-size:15px;color:var(--mute);padding-left:12px;border-left:3px solid var(--c)}
+.notes li.off{display:none}
+.notes li.act{color:var(--ink)}
+.notes b{color:var(--ink);cursor:pointer}
+.lvl{font-size:13px;margin-left:6px;opacity:.8}
+.ab{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}.ab button{min-height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card)}.ab .ab2{background:var(--ref);border-color:var(--ref);color:#fff}.ab .ab3 b{font-weight:800;text-decoration:underline;text-underline-offset:3px}.ab .ab3{border-color:var(--ref);color:var(--ref)}
+.w.f[data-n]::after{content:attr(data-n);font-size:11px;font-weight:700;vertical-align:super;margin-left:2px;color:var(--c)}
+.w.f.now[data-n]::after,.w.f.act[data-n]::after{color:#fff}
+.num{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin-right:6px;border-radius:11px;background:var(--c);color:#fff;font-size:12px;font-weight:700}
+.pz{border:0;background:none;color:var(--pz);font:700 19px/1 Figtree,system-ui,sans-serif;padding:2px 4px;min-width:28px;min-height:32px;cursor:pointer}.pz:hover{background:var(--line);border-radius:4px}
+footer{color:var(--mute);font-size:14px;padding:26px 0 40px;border-top:1px solid var(--line)}
+</style>
+<section id="list" aria-label="Sentences"></section>
+<footer>Tip: set the speed to 0.5× and turn on Loop clip to hear a word over and over.<br>The two women's voices are speakers english323 and english165 from The Speech Accent Archive, Steven H. Weinberger and Matthew C. Kelley, George Mason University, accent.gmu.edu, licensed CC BY-NC-SA 4.0. Their clips were cut and set to a common loudness.</footer>
+</main>
+<audio id="au" src="audio.mp3" preload="auto"></audio>
+<audio id="mu" preload="none"></audio>
+<script>window.__D={"sents": [[{"t": "Please", "a": "please", "s": 1.23, "e": 1.56}, {"t": "call", "a": "call", "s": 1.56, "e": 1.97}, {"t": "Stella.", "a": "stella", "s": 1.97, "e": 2.56, "f": {"c": "l", "l": "clear", "n": "The l is light here, like an l at the start of a word. Between vowels Canadian and American English use a dark l: [ˈstɛɫə]."}}], [{"t": "Ask", "a": "ask", "s": 3.32, "e": 3.62}, {"t": "her", "a": "her", "s": 3.62, "e": 3.74}, {"t": "to", "a": "to", "s": 3.74, "e": 3.9}, {"t": "bring", "a": "bring", "s": 3.9, "e": 4.26}, {"t": "these", "a": "these", "s": 4.26, "e": 4.48, "f": {"c": "end", "l": "clear", "n": "The [z] at the end is missing, so this sounds like “the things”. The same happens in “scoop these things”."}}, {"t": "things", "a": "things", "s": 4.48, "e": 4.86}, {"t": "with", "a": "with", "s": 4.86, "e": 5.01}, {"t": "her", "a": "her", "s": 5.01, "e": 5.22}, {"t": "from", "a": "from", "s": 5.22, "e": 5.51, "f": {"c": "weak", "l": "clear", "n": "You use the strong form, [frʌm]. Unstressed in a sentence, it takes the weak form, [frəm].", "own": {"label": "You get this weak vowel /ə/ right in “**a** small”", "s": 16.08, "e": 16.84}}}, {"t": "the", "a": "the", "s": 5.51, "e": 5.6}, {"t": "store:", "a": "store", "s": 5.6, "e": 6.15, "f": {"c": "r", "l": "clear", "n": "You hold a long, plain [ɔː] and add the r only at the very end: [stɔːɹ]. Here the r colours the vowel almost from the start: [stɔɹ]. A plain [ɔː] with no r in it is what makes this sound British.", "own": {"label": "You get this r-colour right in “h**er**”", "s": 3.27, "e": 4.34}}}, {"t": "Six", "a": "six", "s": 7.02, "e": 7.33}, {"t": "spoons", "a": "spoons", "s": 7.33, "e": 7.76}, {"t": "of", "a": "of", "s": 7.76, "e": 7.95}, {"t": "fresh", "a": "fresh", "s": 7.95, "e": 8.23}, {"t": "snow", "a": "snow", "s": 8.23, "e": 8.5, "f": {"c": "stress", "l": "clear", "n": "In “snow peas” the weight is on “snow”: SNOW peas. You put it on “peas”. “train station” works the same way: TRAIN station."}}, {"t": "peas,", "a": "peas", "s": 8.5, "e": 9.1}, {"t": "five", "a": "five", "s": 9.63, "e": 10.12}, {"t": "thick", "a": "thick", "s": 10.12, "e": 10.34}, {"t": "slabs", "a": "slabs", "s": 10.34, "e": 10.9, "f": {"c": "end", "l": "clear", "n": "This ends in [s], like “slaps”. The last sound is [z], with your voice still on: [slæbz]."}}, {"t": "of", "a": "of", "s": 10.9, "e": 11.07}, {"t": "blue", "a": "blue", "s": 11.07, "e": 11.27}, {"t": "cheese,", "a": "cheese", "s": 11.27, "e": 11.9}, {"t": "and", "a": "and", "s": 12.33, "e": 12.51}, {"t": "maybe", "a": "maybe", "s": 12.51, "e": 12.77}, {"t": "a", "a": "a", "s": 12.77, "e": 12.82}, {"t": "snack", "a": "snack", "s": 12.82, "e": 13.25}, {"t": "for", "a": "for", "s": 13.25, "e": 13.46, "f": {"c": "weak", "l": "clear", "n": "You use the strong form, and without its r: [fɔ]. Unstressed in a sentence, it takes the weak form, [fɚ], the sound of your “her”.", "own": {"label": "You get this sound right in “h**er**”", "s": 3.27, "e": 4.34}}}, {"t": "her", "a": "her", "s": 13.46, "e": 13.59}, {"t": "brother", "a": "brother", "s": 13.59, "e": 13.98}, {"t": "Bob.", "a": "bob", "s": 13.98, "e": 14.56}], [{"t": "We", "a": "we", "s": 15.62, "e": 15.72}, {"t": "also", "a": "also", "s": 15.72, "e": 16.13, "f": {"c": "l", "l": "clear", "n": "The l is missing, so this sounds like “ah-so”. There is a dark l before the [s]: [ˈɑɫsoʊ]."}}, {"t": "need", "a": "need", "s": 16.13, "e": 16.34}, {"t": "a", "a": "a", "s": 16.34, "e": 16.39}, {"t": "small", "a": "small", "s": 16.39, "e": 16.76}, {"t": "plastic", "a": "plastic", "s": 16.76, "e": 17.24}, {"t": "snake", "a": "snake", "s": 17.24, "e": 17.99}, {"t": "and", "a": "and", "s": 18.22, "e": 18.42}, {"t": "a", "a": "a", "s": 18.42, "e": 18.45}, {"t": "big", "a": "big", "s": 18.45, "e": 18.75}, {"t": "toy", "a": "toy", "s": 18.75, "e": 19.06}, {"t": "frog", "a": "frog", "s": 19.06, "e": 19.53, "f": {"c": "end", "l": "slight", "n": "The final [g] is very faint, so the word nearly ends on the vowel."}}, {"t": "for", "a": "for", "s": 19.53, "e": 19.65}, {"t": "the", "a": "the", "s": 19.65, "e": 19.75}, {"t": "kids.", "a": "kids", "s": 19.75, "e": 20.31, "f": {"c": "vow", "l": "clear", "n": "This comes out close to “case”. The vowel is a short [ɪ] and the word ends in [dz]: [kɪdz]."}}], [{"t": "She", "a": "she", "s": 21.27, "e": 21.53}, {"t": "can", "a": "can", "s": 21.53, "e": 21.86, "f": {"c": "weak", "l": "clear", "n": "You use the strong form, [kæn]. Unstressed in a sentence, it takes the weak form, [kən]: the vowel reduces to schwa, the vowel of 的 (de).", "own": {"label": "You get this weak vowel /ə/ right in “**a** small”", "s": 16.08, "e": 16.84}}}, {"t": "scoop", "a": "scoop", "s": 21.86, "e": 22.31}, {"t": "these", "a": "these", "s": 22.34, "e": 22.53}, {"t": "things", "a": "things", "s": 22.53, "e": 22.96}, {"t": "into", "a": "into", "s": 23.02, "e": 23.38, "f": {"c": "weak", "l": "clear", "n": "You use the strong form, [ˈɪntu], after a small break. Unstressed in a sentence, it links to “things” and takes the weak form, [ɪntə]."}}, {"t": "three", "a": "three", "s": 23.38, "e": 23.84}, {"t": "red", "a": "red", "s": 23.84, "e": 24.13}, {"t": "bags,", "a": "bags", "s": 24.13, "e": 24.68}, {"t": "and", "a": "and", "s": 25.31, "e": 25.5}, {"t": "we", "a": "we", "s": 25.5, "e": 25.67}, {"t": "will", "a": "will", "s": 25.67, "e": 25.9, "f": {"c": "weak", "l": "clear", "n": "You use the strong form, [wɪl]. Unstressed in a sentence, it takes the weak form, [wəl]."}}, {"t": "go", "a": "go", "s": 25.9, "e": 26.16}, {"t": "meet", "a": "meet", "s": 26.16, "e": 26.35}, {"t": "her", "a": "her", "s": 26.35, "e": 26.55}, {"t": "Wednesday", "a": "wednesday", "s": 26.55, "e": 27.17}, {"t": "at", "a": "at", "s": 27.17, "e": 27.33}, {"t": "the", "a": "the", "s": 27.33, "e": 27.4}, {"t": "train", "a": "train", "s": 27.4, "e": 27.69, "f": {"c": "vow", "l": "clear", "n": "The vowel is almost gone, so this sounds like “tren”. It has the vowel of your “snake”: [treɪn].", "own": {"label": "You get this vowel /eɪ/ right in “sn**a**ke”", "s": 16.71, "e": 18.07}}}, {"t": "station.", "a": "station", "s": 27.69, "e": 28.29}]], "starts": {}, "cats": {"weak": "Vowel reduction", "end": "Ends of words", "r": "r after a vowel", "l": "The dark l", "stress": "Which word is stronger", "vow": "Two vowels"}, "model": {"1": [0.0, 1.41], "2": [1.91, 3.65], "3": [4.15, 5.48], "4": [5.98, 7.04], "5": [7.54, 9.0], "6": [9.5, 10.84], "7": [11.34, 12.63], "8": [13.13, 13.85], "9": [14.35, 16.42], "10": [16.92, 18.18], "11": [18.68, 19.78], "12": [20.28, 21.65], "13": [22.15, 22.83], "14": [23.33, 24.68]}, "dur": 28.92, "peaks": [0.0, 0.001, 0.001, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.004, 0.002, 0.002, 0.002, 0.002, 0.003, 0.003, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.003, 0.003, 0.003, 0.003, 0.003, 0.002, 0.003, 0.002, 0.042, 0.253, 0.51, 0.688, 0.632, 0.471, 0.474, 0.156, 0.048, 0.033, 0.021, 0.064, 0.044, 0.21, 0.406, 0.433, 0.435, 0.44, 0.373, 0.342, 0.25, 0.061, 0.059, 0.021, 0.015, 0.474, 0.556, 0.359, 0.423, 0.355, 0.422, 0.387, 0.237, 0.088, 0.058, 0.024, 0.012, 0.011, 0.006, 0.005, 0.004, 0.004, 0.003, 0.003, 0.002, 0.002, 0.002, 0.003, 0.007, 0.003, 0.004, 0.004, 0.004, 0.003, 0.003, 0.002, 0.002, 0.005, 0.435, 0.492, 0.527, 0.371, 0.126, 0.065, 0.034, 0.035, 0.059, 0.539, 0.596, 0.398, 0.069, 0.073, 0.175, 0.316, 0.113, 0.08, 0.145, 0.393, 0.54, 0.549, 0.505, 0.557, 0.494, 0.335, 0.248, 0.315, 0.385, 0.367, 0.113, 0.075, 0.049, 0.473, 0.478, 0.413, 0.405, 0.459, 0.362, 0.206, 0.144, 0.065, 0.045, 0.441, 0.395, 0.234, 0.087, 0.048, 0.084, 0.322, 0.302, 0.26, 0.225, 0.077, 0.026, 0.03, 0.457, 0.335, 0.289, 0.103, 0.074, 0.158, 0.23, 0.102, 0.065, 0.024, 0.012, 0.372, 0.432, 0.461, 0.564, 0.488, 0.458, 0.31, 0.26, 0.246, 0.123, 0.047, 0.024, 0.016, 0.011, 0.007, 0.005, 0.004, 0.004, 0.003, 0.003, 0.003, 0.002, 0.002, 0.002, 0.003, 0.002, 0.002, 0.002, 0.002, 0.004, 0.004, 0.004, 0.003, 0.002, 0.002, 0.003, 0.005, 0.006, 0.054, 0.56, 0.591, 0.32, 0.114, 0.065, 0.034, 0.012, 0.042, 0.482, 0.614, 0.78, 0.739, 0.707, 0.662, 0.534, 0.257, 0.359, 0.597, 0.568, 0.111, 0.077, 0.041, 0.029, 0.52, 0.573, 0.466, 0.228, 0.06, 0.034, 0.024, 0.013, 0.036, 0.252, 0.298, 0.45, 0.471, 0.37, 0.214, 0.075, 0.06, 0.069, 0.105, 0.187, 0.214, 0.197, 0.249, 0.318, 0.277, 0.386, 0.18, 0.052, 0.037, 0.024, 0.013, 0.007, 0.008, 0.004, 0.003, 0.003, 0.003, 0.002, 0.002, 0.003, 0.002, 0.002, 0.003, 0.001, 0.002, 0.003, 0.018, 0.017, 0.009, 0.02, 0.771, 0.531, 0.668, 0.673, 0.678, 0.347, 0.177, 0.107, 0.035, 0.021, 0.39, 0.648, 0.574, 0.26, 0.078, 0.055, 0.034, 0.026, 0.021, 0.295, 0.382, 0.469, 0.575, 0.494, 0.409, 0.44, 0.377, 0.17, 0.086, 0.057, 0.329, 0.542, 0.36, 0.086, 0.07, 0.029, 0.255, 0.256, 0.29, 0.255, 0.223, 0.075, 0.039, 0.039, 0.037, 0.031, 0.123, 0.195, 0.231, 0.206, 0.29, 0.335, 0.357, 0.207, 0.046, 0.03, 0.029, 0.017, 0.014, 0.009, 0.007, 0.004, 0.005, 0.005, 0.005, 0.005, 0.007, 0.006, 0.005, 0.005, 0.16, 0.471, 0.458, 0.423, 0.336, 0.326, 0.609, 0.594, 0.472, 0.504, 0.504, 0.621, 0.703, 0.48, 0.096, 0.053, 0.044, 0.296, 0.581, 0.697, 0.772, 0.552, 0.56, 0.331, 0.208, 0.124, 0.075, 0.041, 0.389, 0.563, 0.602, 0.358, 0.104, 0.366, 0.413, 0.14, 0.078, 0.035, 0.429, 0.538, 0.329, 0.341, 0.1, 0.387, 0.503, 0.404, 0.118, 0.061, 0.035, 0.536, 0.53, 0.45, 0.426, 0.385, 0.407, 0.273, 0.183, 0.049, 0.047, 0.025, 0.018, 0.016, 0.009, 0.007, 0.005, 0.006, 0.004, 0.003, 0.003, 0.003, 0.002, 0.003, 0.002, 0.007, 0.003, 0.003, 0.002, 0.002, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.005, 0.004, 0.006, 0.007, 0.006, 0.004, 0.004, 0.041, 0.471, 0.826, 0.79, 0.486, 0.597, 0.371, 0.106, 0.082, 0.042, 0.538, 0.577, 0.443, 0.261, 0.271, 0.369, 0.392, 0.435, 0.529, 0.388, 0.454, 0.317, 0.133, 0.046, 0.036, 0.084, 0.568, 0.794, 0.671, 0.745, 0.513, 0.455, 0.101, 0.078, 0.093, 0.214, 0.408, 0.396, 0.177, 0.073, 0.04, 0.309, 0.491, 0.094, 0.067, 0.037, 0.017, 0.026, 0.224, 0.248, 0.223, 0.24, 0.312, 0.386, 0.341, 0.34, 0.322, 0.44, 0.36, 0.201, 0.035, 0.038, 0.027, 0.012, 0.009, 0.004, 0.003, 0.002, 0.002, 0.002, 0.002, 0.002, 0.254, 0.332, 0.32, 0.328, 0.295, 0.596, 0.605, 0.134, 0.061, 0.035, 0.505, 0.523, 0.392, 0.119, 0.057, 0.032, 0.05, 0.089, 0.288, 0.352, 0.479, 0.389, 0.432, 0.422, 0.108, 0.081, 0.026, 0.032, 0.371, 0.385, 0.309, 0.37, 0.25, 0.092, 0.042, 0.025, 0.015, 0.35, 0.404, 0.398, 0.105, 0.277, 0.23, 0.067, 0.03, 0.061, 0.326, 0.399, 0.408, 0.312, 0.299, 0.147, 0.108, 0.05, 0.023, 0.016, 0.014, 0.008, 0.007, 0.005, 0.004, 0.004, 0.003, 0.002, 0.002, 0.002, 0.003, 0.003, 0.003, 0.002, 0.004, 0.004, 0.003, 0.004, 0.003, 0.003, 0.003, 0.005, 0.006, 0.005, 0.005, 0.006, 0.005, 0.004, 0.004, 0.006, 0.016, 0.025, 0.034, 0.118, 0.302, 0.263, 0.119, 0.09, 0.058, 0.231, 0.277, 0.28, 0.251, 0.204, 0.308, 0.311, 0.093, 0.04, 0.029, 0.025, 0.009, 0.041, 0.644, 0.746, 0.454, 0.204, 0.1, 0.063, 0.113, 0.265, 0.493, 0.577, 0.58, 0.208, 0.074, 0.071, 0.77, 0.9, 0.566, 0.44, 0.373, 0.356, 0.327, 0.119, 0.128, 0.026, 0.018, 0.351, 0.367, 0.327, 0.278, 0.274, 0.094, 0.046, 0.061, 0.292, 0.256, 0.199, 0.059, 0.036, 0.029, 0.026, 0.027, 0.232, 0.386, 0.441, 0.455, 0.437, 0.489, 0.479, 0.216, 0.496, 0.632, 0.555, 0.451, 0.177, 0.115, 0.034, 0.083, 0.49, 0.269, 0.297, 0.368, 0.374, 0.345, 0.341, 0.134, 0.059, 0.048, 0.021, 0.012, 0.011, 0.005, 0.003, 0.01, 0.006, 0.004, 0.003, 0.002, 0.002, 0.002, 0.002, 0.002, 0.002, 0.003, 0.002, 0.002, 0.002, 0.003, 0.002, 0.034, 0.356, 0.282, 0.213, 0.199, 0.09, 0.114, 0.546, 0.56, 0.456, 0.49, 0.401, 0.436, 0.361, 0.424, 0.462, 0.411, 0.143, 0.109, 0.075, 0.729, 0.883, 0.882, 0.73, 0.546, 0.256, 0.47, 0.456, 0.37, 0.146, 0.088, 0.041, 0.436, 0.509, 0.688, 0.632, 0.24, 0.167, 0.474, 0.307, 0.34, 0.244, 0.275, 0.227, 0.079, 0.061, 0.387, 0.504, 0.553, 0.548, 0.421, 0.387, 0.066, 0.344, 0.399, 0.37, 0.118, 0.254, 0.142, 0.087, 0.082, 0.062, 0.052, 0.147, 0.148, 0.142, 0.13, 0.044, 0.019, 0.011, 0.346, 0.422, 0.323, 0.187, 0.061, 0.038, 0.04, 0.206, 0.141, 0.122, 0.125, 0.096, 0.046, 0.013, 0.009, 0.01, 0.006, 0.007, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.005, 0.003, 0.002, 0.004, 0.003, 0.003]};</script>
+<script>
+{
+const D=window.__D, S=D.sents;
+const CAT={};Object.entries(D.cats).forEach(([k,n])=>CAT[k]={n,c:'var(--'+k+')'});
+const LVL={clear:'',slight:'slight',possible:'possible',ref:''};
+const au=document.getElementById('au'), mu=document.getElementById('mu'), M=D.model||{}, _m=(Object.keys(D.model||{}).length&&(document.getElementById('mu').src='model.mp3')), list=document.getElementById('list'), st=document.getElementById('status');
+const on={};Object.keys(CAT).forEach(k=>on[k]=true);
+const words=[], flags=[], rows=[];let num=0;
+const fmt=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
+
+S.forEach((sent,si)=>{
+  const row=document.createElement('div');row.className='s';
+  const pb=document.createElement('button');pb.className='pb';pb.textContent='▶';pb.setAttribute('aria-label','Play sentence '+(si+1));
+  const tx=document.createElement('div');tx.className='txt';
+  const ul=document.createElement('ul');ul.className='notes';
+  const a=(D.starts&&D.starts[si]!=null)?Math.min(D.starts[si],sent[0].s):sent[0].s, b=sent[sent.length-1].e;
+  sent.forEach((w,wi)=>{
+    const sp=document.createElement('span');sp.className='w';sp.textContent=w.t;
+    const item={el:sp,s:w.s,e:w.e,si};words.push(item);
+    if(w.f){
+      sp.classList.add('f');if(w.f.l==='slight'||w.f.l==='possible')sp.classList.add('soft');
+      sp.style.setProperty('--c',CAT[w.f.c].c);sp.dataset.c=w.f.c;
+      const li=document.createElement('li');li.style.setProperty('--c',CAT[w.f.c].c);li.dataset.c=w.f.c;
+      const n=w.f.c==='ref'?null:++num;if(n){sp.dataset.n=n;const k=document.createElement('span');k.className='num';k.textContent=n;li.append(k);}
+      const bb=document.createElement('b');bb.textContent=w.t.replace(/[“”.,!?:]/g,'');
+      li.append(bb,document.createTextNode(' '));
+      if(LVL[w.f.l]){const l=document.createElement('span');l.className='lvl';l.textContent='('+LVL[w.f.l]+') ';li.append(l)}
+      li.append(document.createTextNode('— '+w.f.n));
+      if(n){const ab=document.createElement('div');ab.className='ab';const y=document.createElement('button');y.className='ab1';y.textContent='▶ Yours';ab.append(y);let c=null;if(M[n]){c=document.createElement('button');c.className='ab2';c.textContent='▶ Correct';ab.append(c);}if(w.f.own){const o=document.createElement('button');o.className='ab3';o.append('▶ ');w.f.own.label.split('**').forEach((p,i)=>{if(i%2){const b=document.createElement('b');b.textContent=p;o.append(b);}else if(p)o.append(p);});ab.append(o);li._o=o;}li.append(ab);li._y=y;li._c=c;}
+      ul.append(li);
+      const fl={w:item,c:w.f.c,li,si,n};flags.push(fl);item.flag=fl;
+      bb.addEventListener('click',()=>playFlag(fl));if(li._y)li._y.addEventListener('click',()=>playFlag(fl));if(li._c)li._c.addEventListener('click',()=>playModel(fl));if(li._o){li._o.addEventListener('click',()=>{stopTour();setAct(fl);clip(w.f.own.s,w.f.own.e,'#'+n+': '+w.f.own.label.split('**').join(''));});}
+    }
+    sp.addEventListener('click',()=>item.flag?playFlag(item.flag):clip(w.s-0.12,w.e+0.12,'“'+w.t.replace(/[“”.,!?:]/g,'')+'”'));
+    tx.append(sp);if(w.p){const nm=w.t.replace(/[“”.,!?:]/g,''),pz=document.createElement('button');pz.className='pz';pz.textContent='‖';pz.title='Pause here';pz.setAttribute('aria-label','Pause after '+nm+': play it');pz.addEventListener('click',ev=>{ev.stopPropagation();stopTour();setAct(null);clip(w.p.s,w.p.e,'Pause after “'+nm+'”');});tx.append(' ',pz);}if(wi<sent.length-1)tx.append(' ');
+  });
+  pb.addEventListener('click',()=>{stopTour();clip(a-0.1,b+0.15,'Sentence '+(si+1));});
+  row.append(pb,tx);if(ul.children.length)row.append(ul);
+  list.append(row);rows.push({row,a,b,hasF:ul.children.length>0,pb});
+});
+
+/* legend */
+const lg=document.getElementById('legend');
+Object.keys(CAT).forEach(k=>{
+  const n=flags.filter(f=>f.c===k).length;if(!n)return;
+  const b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed','true');
+  const i=document.createElement('i');i.style.background=CAT[k].c;
+  const t=document.createElement('span');t.textContent=CAT[k].n+' ';
+  const c=document.createElement('b');c.textContent=n;
+  b.append(i,t,c);
+  b.addEventListener('click',()=>{on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);applyFilter();drawWave();});
+  lg.append(b);
+});
+const onlyF=document.getElementById('onlyF');
+function applyFilter(){
+  flags.forEach(f=>{f.w.el.classList.toggle('off',!on[f.c]);f.li.classList.toggle('off',!on[f.c]);});
+  rows.forEach((r,i)=>{const vis=flags.some(f=>f.si===i&&on[f.c]);r.row.classList.toggle('hide',onlyF.checked&&!vis);});
+}
+onlyF.addEventListener('change',applyFilter);
+
+/* playback */
+let stopAt=null, clipA=null, touring=false, tourI=0, tourTimer=null, pl=au, phase=0;
+const loop=document.getElementById('loop'), playAll=document.getElementById('playAll'), tourBtn=document.getElementById('tour');
+function go(t,el){el=el||au;if(el!==pl){pl.pause();pl=el;}if(el===mu)au.pause();el.currentTime=Math.max(0,t);const p=el.play();if(p)p.catch(()=>{st.textContent='Tap play again to allow audio.'});}
+function clip(a,b,label,el){clipA=a;stopAt=b;st.textContent=label?('Playing: '+label):'';go(a,el);}
+function playModel(fl){stopTour();setAct(fl);const m=M[fl.n];clip(m[0],m[1]+0.05,'#'+fl.n+' correct: “'+fl.w.el.textContent.replace(/[“”.,!?:]/g,'')+'”',mu);}
+function playFlag(fl){stopTour();setAct(fl);clip(fl.w.s-0.45,fl.w.e+0.35,(fl.n?'#'+fl.n+' ':'')+'“'+fl.w.el.textContent.replace(/[“”.,!?:]/g,'')+'” with a little context');}
+function setAct(fl){flags.forEach(f=>{f.w.el.classList.remove('act');f.li.classList.remove('act')});if(fl){fl.w.el.classList.add('act');fl.li.classList.add('act');}}
+playAll.addEventListener('click',()=>{stopTour();mu.pause();if(!au.paused){au.pause();return;}stopAt=null;clipA=null;setAct(null);st.textContent='';if(au.currentTime>=au.duration-0.1)au.currentTime=0;go(au.currentTime);});
+au.addEventListener('play',()=>playAll.textContent='❚❚ Pause');
+au.addEventListener('pause',()=>playAll.textContent='▶ Play all');
+
+const active=()=>flags.filter(f=>on[f.c]);
+function tourStep(){
+  const L=active();if(tourI>=L.length){stopTour();st.textContent='Done: all flags played.';return;}
+  const fl=L[tourI];setAct(fl);
+  const r=rows[fl.si].row;if(r.getBoundingClientRect().top<70||r.getBoundingClientRect().bottom>innerHeight)r.scrollIntoView({block:'center',behavior:'smooth'});
+  const lab=(fl.n?'#'+fl.n+' — ':'')+'“'+fl.w.el.textContent.replace(/[“”.,!?:]/g,'')+'”';
+  if(phase===0){clipA=fl.w.s-0.45;stopAt=fl.w.e+0.35;st.textContent=lab+': yours';go(clipA,au);}
+  else{const m=M[fl.n];clipA=m[0];stopAt=m[1]+0.05;st.textContent=lab+': correct';go(clipA,mu);}
+}
+function stopTour(){touring=false;clearTimeout(tourTimer);tourBtn.textContent=Object.keys(M).length?'Play flags: yours, then correct':'Play flags only';}
+tourBtn.addEventListener('click',()=>{if(touring){stopTour();au.pause();mu.pause();return;}touring=true;tourI=0;phase=0;tourBtn.textContent='■ Stop';tourStep();});
+
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
+  au.playbackRate=mu.playbackRate=+b.dataset.r;try{au.preservesPitch=mu.preservesPitch=true}catch(e){}
+  document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+}));
+
+/* waveform */
+const cv=document.getElementById('wave'), ctx=cv.getContext('2d');
+function drawWave(){
+  const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;
+  if(cv.width!==Math.round(w*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);}
+  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);
+  const P=D.peaks,n=P.length,bw=w/n,mid=h*0.58,amp=h*0.36,t=au.currentTime||0,px=t/D.dur*w;
+  for(let i=0;i<n;i++){const x=i*bw,v=Math.max(0.02,P[i])*amp;ctx.fillStyle=x<px?'#cdbcff':'rgba(255,255,255,.38)';ctx.fillRect(x,mid-v,Math.max(1,bw-0.6),v*2);}
+  const cs=getComputedStyle(document.documentElement);
+  flags.forEach(f=>{if(!on[f.c])return;const x=(f.w.s+f.w.e)/2/D.dur*w;ctx.fillStyle=cs.getPropertyValue('--'+f.c).trim()||'#fff';ctx.fillRect(x-2.5,4,5,16);ctx.globalAlpha=.35;ctx.fillRect(x-1,20,2,h-24);ctx.globalAlpha=1;});
+  ctx.fillStyle='#fff';ctx.fillRect(px-1,0,2,h);
+}
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect();stopTour();mu.pause();setAct(null);stopAt=null;clipA=null;st.textContent='';go((e.clientX-b.left)/b.width*D.dur);});
+const ro=new ResizeObserver(drawWave);ro.observe(cv);
+
+/* tick */
+const clock=document.getElementById('clock');let lastW=null,lastR=null;
+function tick(){
+  const t=au.currentTime;
+  if(stopAt!==null&&!pl.paused&&pl.currentTime>=stopAt){
+    if(touring){pl.pause();const fl=active()[tourI];if(phase===0&&fl&&M[fl.n]){phase=1;tourTimer=setTimeout(tourStep,450/au.playbackRate);}else{phase=0;tourI++;tourTimer=setTimeout(tourStep,900/au.playbackRate);}}
+    else if(loop.checked&&clipA!==null){pl.currentTime=clipA;}
+    else{pl.pause();stopAt=null;}
+  }
+  const cw=au.paused&&t===0?null:words.find(w=>t>=w.s&&t<w.e)||null;
+  if(cw!==lastW){if(lastW)lastW.el.classList.remove('now');if(cw)cw.el.classList.add('now');lastW=cw;}
+  const ri=cw?cw.si:(lastR);if(ri!==lastR){if(lastR!==null)rows[lastR].row.classList.remove('cur');if(ri!==null&&ri!==undefined)rows[ri].row.classList.add('cur');lastR=ri;}
+  clock.textContent=fmt(t)+' / '+fmt(D.dur);
+  drawWave();requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+applyFilter();
+}
+</script>
+<script>
+// “Start here” buttons press the Yours or Correct button of the matching spot further down.
+document.querySelectorAll('#start button[data-spot]').forEach(b=>{
+  const li=[...document.querySelectorAll('#list .notes li')].find(x=>((x.querySelector('b')||{}).textContent||'').toLowerCase()===b.dataset.spot);
+  const target=li&&li.querySelector('.'+b.dataset.b);
+  if(!target){const row=b.closest('li');if(row)row.hidden=true;return;}
+  b.addEventListener('click',()=>target.click());
+});
+</script>
+<script>window.__VOICES={"1": {"a": [0.0, 1.39], "b": [1.89, 3.28]}, "2": {"a": [3.78, 4.79], "b": [5.29, 6.52]}, "3": {"a": [7.02, 8.26], "b": [8.76, 10.24]}, "4": {"a": [10.74, 11.71], "b": [12.21, 13.38]}, "5": {"a": [13.88, 15.11], "b": [15.61, 17.03]}, "6": {"a": [17.53, 18.57], "b": [19.07, 20.25]}, "7": {"a": [20.75, 21.96], "b": [22.46, 23.77]}, "8": {"a": [24.27, 25.09], "b": [25.59, 26.65]}, "9": {"a": [27.15, 28.15], "b": [28.65, 29.82]}, "10": {"a": [30.32, 31.25], "b": [31.75, 32.85]}, "11": {"a": [33.35, 34.3], "b": [34.8, 35.85]}, "12": {"a": [36.35, 37.35], "b": [37.85, 39.09]}, "13": {"a": [39.59, 40.25], "b": [40.75, 41.44]}, "14": {"a": [41.94, 43.15], "b": [43.65, 44.99]}};</script>
+<script src="voices.js"></script>
+</body></html>
